@@ -1,0 +1,228 @@
+import { randomUUID } from 'crypto';
+import type {
+	IDataObject,
+	IExecuteFunctions,
+	IHookFunctions,
+	IHttpRequestMethods,
+	IHttpRequestOptions,
+	ILoadOptionsFunctions,
+	INodePropertyOptions,
+	JsonObject,
+} from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+
+type ConectaContext = IExecuteFunctions | ILoadOptionsFunctions | IHookFunctions;
+
+export const DEFAULT_BASE_URL = 'https://api.conecta.tecnolink.net';
+
+export interface ConectaRequestOptions {
+	/** `cli_…`: the client an organization key acts on (header `Conecta-Client`). */
+	clientId?: string;
+	/** Sends an `Idempotency-Key`. Pass a string to reuse one, or `true` to generate it. */
+	idempotencyKey?: string | boolean;
+}
+
+async function getBaseUrl(this: ConectaContext): Promise<string> {
+	const credentials = await this.getCredentials('conectaApi');
+	const baseUrl = (credentials.baseUrl as string | undefined)?.trim() || DEFAULT_BASE_URL;
+	return baseUrl.replace(/\/+$/, '');
+}
+
+/** True when the credential holds an organization key (`ck_org_…`). */
+export async function isOrganizationKey(this: ConectaContext): Promise<boolean> {
+	const credentials = await this.getCredentials('conectaApi');
+	return String(credentials.apiKey ?? '').startsWith('ck_org_');
+}
+
+/**
+ * Calls the Conecta API. Errors come as `application/problem+json`
+ * (`{ type, title, status, code, detail, details }`) and are turned into a NodeApiError
+ * that shows the title and the detail in the editor.
+ */
+export async function conectaApiRequest(
+	this: ConectaContext,
+	method: IHttpRequestMethods,
+	endpoint: string,
+	body?: IDataObject,
+	qs?: IDataObject,
+	options: ConectaRequestOptions = {},
+): Promise<IDataObject> {
+	const headers: IDataObject = { Accept: 'application/json' };
+	if (options.clientId) headers['Conecta-Client'] = options.clientId;
+	if (options.idempotencyKey) {
+		headers['Idempotency-Key'] =
+			typeof options.idempotencyKey === 'string' ? options.idempotencyKey : randomUUID();
+	}
+
+	const request: IHttpRequestOptions = {
+		method,
+		url: `${await getBaseUrl.call(this)}${endpoint}`,
+		headers,
+		json: true,
+	};
+	if (body !== undefined) request.body = body;
+	if (qs && Object.keys(qs).length) request.qs = qs;
+
+	try {
+		return ((await this.helpers.httpRequestWithAuthentication.call(this, 'conectaApi', request)) ??
+			{}) as IDataObject;
+	} catch (error) {
+		const problem = extractProblem(error);
+		throw new NodeApiError(this.getNode(), error as JsonObject, {
+			message: problem?.title ?? undefined,
+			description: problem ? describeProblem(problem) : undefined,
+			httpCode: problem?.status ? String(problem.status) : undefined,
+		});
+	}
+}
+
+interface Problem {
+	type?: string;
+	title?: string;
+	status?: number;
+	code?: string;
+	detail?: string;
+	details?: Array<{ path: string; message: string }>;
+}
+
+function extractProblem(error: unknown): Problem | undefined {
+	const candidate = error as {
+		response?: { body?: unknown; data?: unknown };
+		cause?: { response?: { body?: unknown; data?: unknown } };
+		description?: unknown;
+	};
+	const raw =
+		candidate?.response?.body ??
+		candidate?.response?.data ??
+		candidate?.cause?.response?.body ??
+		candidate?.cause?.response?.data;
+	if (!raw) return undefined;
+	let parsed: unknown = raw;
+	if (typeof raw === 'string') {
+		try {
+			parsed = JSON.parse(raw);
+		} catch {
+			return undefined;
+		}
+	}
+	if (parsed && typeof parsed === 'object' && 'title' in parsed) return parsed as Problem;
+	return undefined;
+}
+
+function describeProblem(problem: Problem): string {
+	const parts: string[] = [];
+	if (problem.code) parts.push(`[${problem.code}]`);
+	if (problem.detail) parts.push(problem.detail);
+	for (const item of problem.details ?? []) parts.push(`${item.path}: ${item.message}`);
+	return parts.join(' ');
+}
+
+/**
+ * Lists with cursor pagination (`{ data, next_cursor }`). Without `limit` it follows
+ * `next_cursor` until the end.
+ */
+export async function conectaApiRequestAllItems(
+	this: IExecuteFunctions | ILoadOptionsFunctions,
+	endpoint: string,
+	qs: IDataObject = {},
+	options: ConectaRequestOptions & { limit?: number } = {},
+): Promise<IDataObject[]> {
+	const results: IDataObject[] = [];
+	const pageSize = 100;
+	let cursor: string | undefined;
+
+	do {
+		const remaining = options.limit === undefined ? pageSize : options.limit - results.length;
+		const page = await conectaApiRequest.call(
+			this,
+			'GET',
+			endpoint,
+			undefined,
+			{ ...qs, limit: Math.min(pageSize, remaining), ...(cursor ? { cursor } : {}) },
+			{ clientId: options.clientId },
+		);
+		results.push(...((page.data as IDataObject[] | undefined) ?? []));
+		cursor = (page.next_cursor as string | null | undefined) ?? undefined;
+	} while (cursor && (options.limit === undefined || results.length < options.limit));
+
+	return options.limit === undefined ? results : results.slice(0, options.limit);
+}
+
+/** Client chosen in the node (only with an organization key). */
+export function getClientId(this: IExecuteFunctions | IHookFunctions, itemIndex = 0): string | undefined {
+	const value =
+		'getInputData' in this
+			? (this as IExecuteFunctions).getNodeParameter('clientId', itemIndex, '')
+			: (this as IHookFunctions).getNodeParameter('clientId', '');
+	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function getLoadOptionsClientId(this: ILoadOptionsFunctions): string | undefined {
+	const value = this.getCurrentNodeParameter('clientId');
+	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+export async function getClients(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	if (!(await isOrganizationKey.call(this))) return [];
+	const response = await conectaApiRequest.call(this, 'GET', '/v1/clients', undefined, {
+		status: 'active',
+	});
+	return ((response.data as IDataObject[] | undefined) ?? []).map((client) => ({
+		name: String(client.name),
+		value: String(client.id),
+		description: String(client.id),
+	}));
+}
+
+export async function getAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const clientId = getLoadOptionsClientId.call(this);
+	if ((await isOrganizationKey.call(this)) && !clientId) return [];
+	const response = await conectaApiRequest.call(this, 'GET', '/v1/accounts', undefined, undefined, {
+		clientId,
+	});
+	return ((response.data as IDataObject[] | undefined) ?? []).map((account) => ({
+		name: `${String(account.name)} (${String(account.channel)})`,
+		value: String(account.id),
+		description: `${String(account.id)} · ${String(account.status)}`,
+	}));
+}
+
+export async function getApps(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const clientId = getLoadOptionsClientId.call(this);
+	if ((await isOrganizationKey.call(this)) && !clientId) return [];
+	const response = await conectaApiRequest.call(this, 'GET', '/v1/apps', undefined, undefined, {
+		clientId,
+	});
+	return ((response.data as IDataObject[] | undefined) ?? [])
+		.filter((app) => app.kind === 'integration')
+		.map((app) => ({
+			name: String(app.name),
+			value: String(app.id),
+			description: app.webhook_url ? `Webhook: ${String(app.webhook_url)}` : 'No webhook yet',
+		}));
+}
+
+/** Removes empty strings and empty objects so they are not sent to the API. */
+export function compact(input: IDataObject): IDataObject {
+	const output: IDataObject = {};
+	for (const [key, value] of Object.entries(input)) {
+		if (value === '' || value === undefined || value === null) continue;
+		if (typeof value === 'object' && !Array.isArray(value) && !Object.keys(value).length) continue;
+		output[key] = value;
+	}
+	return output;
+}
+
+export function parseJsonParameter(
+	this: IExecuteFunctions,
+	value: unknown,
+	name: string,
+	itemIndex: number,
+): IDataObject | IDataObject[] {
+	if (typeof value !== 'string') return value as IDataObject;
+	try {
+		return JSON.parse(value) as IDataObject;
+	} catch {
+		throw new NodeOperationError(this.getNode(), `The field "${name}" is not valid JSON`, { itemIndex });
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"node": "@tecnolink/n8n-nodes-conecta.conecta",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Marketing & Content"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/Grupo-Tecnolink/n8n-nodes-conecta#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Grupo-Tecnolink/n8n-nodes-conecta#readme"
+			}
+		]
+	}
+}
