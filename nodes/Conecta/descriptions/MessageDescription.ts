@@ -158,6 +158,55 @@ export const messageFields: INodeProperties[] = [
 				description: 'Text shown with an image, video or document',
 			},
 			{
+				displayName: 'Email CC',
+				name: 'emailCc',
+				type: 'string',
+				default: '',
+				placeholder: 'ana@example.com, jose@example.com',
+				description: 'Email only: up to 4 addresses, separated by commas',
+			},
+			{
+				displayName: 'Email From',
+				name: 'emailFrom',
+				type: 'string',
+				default: '',
+				placeholder: 'ventas',
+				description:
+					"Email only: the part before the @ of the sender. Empty: the account's default sender.",
+			},
+			{
+				displayName: 'Email From Name',
+				name: 'emailFromName',
+				type: 'string',
+				default: '',
+				description: 'Email only: the name the contact sees as sender',
+			},
+			{
+				displayName: 'Email HTML',
+				name: 'emailHtml',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				default: '',
+				description:
+					'Email only: HTML version of the message. The text above is always sent as the plain-text version.',
+			},
+			{
+				displayName: 'Email Reply-To Address',
+				name: 'emailReplyTo',
+				type: 'string',
+				default: '',
+				placeholder: 'support@example.com',
+				description: 'Email only: where replies go',
+			},
+			{
+				displayName: 'Email Subject',
+				name: 'emailSubject',
+				type: 'string',
+				default: '',
+				description:
+					'Email only: required to start a new thread. When answering with Quoted Message ID, it is built automatically.',
+			},
+			{
 				displayName: 'File Name',
 				name: 'filename',
 				type: 'string',

@@ -191,6 +191,20 @@ export class Conecta implements INodeType {
 						}
 						if (options.reply_to) body.reply_to = options.reply_to;
 						if (options.tag) body.tag = options.tag;
+						const email = compact({
+							subject: options.emailSubject,
+							html: options.emailHtml,
+							from: options.emailFrom,
+							from_name: options.emailFromName,
+							reply_to_address: options.emailReplyTo,
+							cc: options.emailCc
+								? String(options.emailCc)
+										.split(',')
+										.map((address) => address.trim())
+										.filter(Boolean)
+								: undefined,
+						});
+						if (Object.keys(email).length) body.extensions = { email };
 						response = await conectaApiRequest.call(this, 'POST', base, body, undefined, {
 							...scope,
 							idempotencyKey: idempotency('sendOptions'),

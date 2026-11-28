@@ -75,7 +75,7 @@ Si falta un alcance, Conecta responde `403 forbidden_scope` y el nodo lo muestra
 | Recurso | Operaciones |
 |---|---|
 | **Account** (cuenta) | Get, Get Many, Create Connect Link (WhatsApp, páginas de Facebook e Instagram, Instagram con login, TikTok, dominio de correo) |
-| **Message** (mensaje) | Send (texto, imagen, video, audio, documento, plantilla de WhatsApp, reacción), Get, Get Many, Mark as Read |
+| **Message** (mensaje) | Send (texto, imagen, video, audio, documento, plantilla de WhatsApp, reacción; en correo, con asunto, HTML, remitente, CC y dirección de respuesta), Get, Get Many, Mark as Read |
 | **Post** (publicación) | Create (ahora o programada, en una o varias cuentas; feed, reel o historia), Get, Get Many, Update, Delete |
 | **Comment** (comentario) | Get Many, Reply, Send Private Reply (Facebook e Instagram), Hide, Delete |
 | **Contact** (contacto) | Get: nombre y si la ventana de 24 horas está abierta |
@@ -174,6 +174,13 @@ etiqueta `HUMAN_AGENT` (hasta 7 días). **Contact → Get** le dice si la ventan
 Dispare con *Comment Created* y use **Comment → Send Private Reply** con el `comment_id` del evento. Le escribe por
 mensaje directo a quien comentó, una vez por comentario y hasta 7 días después: el clásico «comenta y te envío el
 enlace».
+
+### Enviar correos con el dominio del negocio
+
+**Tecnolink Conecta** → Message → Send con la cuenta de correo (por ejemplo `tecnolink.net`), el destinatario en
+**To** y el texto. En **Options**, **Email Subject** es obligatorio para empezar una conversación nueva; **Email
+HTML**, **Email From**, **Email From Name**, **Email CC** y **Email Reply-To Address** son opcionales. El estado de
+entrega llega al disparador como `message.status`.
 
 ### Programar publicaciones desde Google Sheets o Airtable
 
