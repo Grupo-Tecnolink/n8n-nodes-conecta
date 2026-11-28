@@ -180,16 +180,26 @@ function getLoadOptionsClientId(this: ILoadOptionsFunctions): string | undefined
 	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** The empty value is always listed, so an empty field is valid (client keys never choose a client). */
+const NO_CLIENT: INodePropertyOptions = {
+	name: 'None (client key)',
+	value: '',
+	description: 'With a client key (ck_live_…) the client comes from the key',
+};
+
 export async function getClients(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-	if (!(await isOrganizationKey.call(this))) return [];
+	if (!(await isOrganizationKey.call(this))) return [NO_CLIENT];
 	const response = await conectaApiRequest.call(this, 'GET', '/v1/clients', undefined, {
 		status: 'active',
 	});
-	return ((response.data as IDataObject[] | undefined) ?? []).map((client) => ({
-		name: String(client.name),
-		value: String(client.id),
-		description: String(client.id),
-	}));
+	return [
+		NO_CLIENT,
+		...((response.data as IDataObject[] | undefined) ?? []).map((client) => ({
+			name: String(client.name),
+			value: String(client.id),
+			description: String(client.id),
+		})),
+	];
 }
 
 export async function getAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
@@ -205,19 +215,28 @@ export async function getAccounts(this: ILoadOptionsFunctions): Promise<INodePro
 	}));
 }
 
+const OWN_APP: INodePropertyOptions = {
+	name: "The API Key's Own App",
+	value: '',
+	description: 'The app the API key belongs to',
+};
+
 export async function getApps(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 	const clientId = getLoadOptionsClientId.call(this);
-	if ((await isOrganizationKey.call(this)) && !clientId) return [];
+	if ((await isOrganizationKey.call(this)) && !clientId) return [OWN_APP];
 	const response = await conectaApiRequest.call(this, 'GET', '/v1/apps', undefined, undefined, {
 		clientId,
 	});
-	return ((response.data as IDataObject[] | undefined) ?? [])
-		.filter((app) => app.kind === 'integration')
-		.map((app) => ({
-			name: String(app.name),
-			value: String(app.id),
-			description: app.webhook_url ? `Webhook: ${String(app.webhook_url)}` : 'No webhook yet',
-		}));
+	return [
+		OWN_APP,
+		...((response.data as IDataObject[] | undefined) ?? [])
+			.filter((app) => app.kind === 'integration')
+			.map((app) => ({
+				name: String(app.name),
+				value: String(app.id),
+				description: app.webhook_url ? 'Has a webhook (it will be replaced)' : 'No webhook yet',
+			})),
+	];
 }
 
 /** Removes empty strings and empty objects so they are not sent to the API. */

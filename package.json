@@ -1,6 +1,6 @@
 {
   "name": "@tecnolink/n8n-nodes-conecta",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Nodo oficial de n8n para Tecnolink Conecta: envíe y reciba mensajes de WhatsApp, Facebook Messenger, Instagram y correo, y publique en Facebook, Instagram y TikTok",
   "license": "MIT",
   "homepage": "https://github.com/Grupo-Tecnolink/n8n-nodes-conecta#readme",

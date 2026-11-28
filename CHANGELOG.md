@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.1.2
+
+- Las listas «Client» y «App» incluyen la opción vacía («None (client key)» y «The API Key's Own App»), así que n8n ya no marca el campo como inválido al usar una key de cliente.
+- La lista de apps ya no muestra la URL del webhook de cada app.
+
 ## 0.1.1
 
 - Primera versión publicada desde GitHub Actions con provenance de npm. Sin cambios en los nodos.
