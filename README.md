@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@tecnolink/n8n-nodes-conecta.svg)](https://www.npmjs.com/package/@tecnolink/n8n-nodes-conecta)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE.md)
 
-**`@tecnolink/n8n-nodes-conecta` es el nodo oficial de n8n para [Tecnolink Conecta](https://conecta.tecnolink.net).
+**`@tecnolink/n8n-nodes-conecta` es el nodo oficial de n8n para [Tecnolink Conecta](https://tecnolink.net/productos/conecta).
 Con él, un flujo de n8n envía y recibe mensajes de WhatsApp, Facebook Messenger, Instagram y correo, publica en
 Facebook, Instagram y TikTok y modera comentarios, con una sola API key y sin crear una app de Meta ni configurar la
 API de WhatsApp Business.**
@@ -195,8 +195,8 @@ código y el detalle, incluido el campo que falló (`validation_failed`). Reinte
 
 ## Key de organización
 
-Una organización (una agencia o un integrador que atiende a varios negocios) puede usar una sola key `ck_org_…` para
-todos sus clientes:
+Una organización (una [agencia o un integrador](https://tecnolink.net/productos/conecta/agencias) que atiende a varios
+negocios) puede usar una sola key `ck_org_…` para todos sus clientes:
 
 - En cada nodo, elija el **Client**; el nodo lo envía en la cabecera `Conecta-Client`. Con la key de un cliente,
   déjelo vacío.
@@ -259,7 +259,7 @@ Install it from **Settings → Community Nodes**, add a *Tecnolink Conecta API* 
 
 ## Recursos
 
-- [Tecnolink Conecta](https://conecta.tecnolink.net)
+- [Tecnolink Conecta](https://tecnolink.net/productos/conecta)
 - [Documentación de nodos de la comunidad de n8n](https://docs.n8n.io/integrations/#community-nodes)
 - [Reportar un problema](https://github.com/Grupo-Tecnolink/n8n-nodes-conecta/issues)
 
