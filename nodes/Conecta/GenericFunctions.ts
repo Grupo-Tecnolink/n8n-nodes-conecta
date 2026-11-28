@@ -68,11 +68,19 @@ export async function conectaApiRequest(
 			{}) as IDataObject;
 	} catch (error) {
 		const problem = extractProblem(error);
-		throw new NodeApiError(this.getNode(), error as JsonObject, {
+		// n8n already wraps HTTP failures in a NodeApiError, and `new NodeApiError(node, apiError, options)`
+		// returns that same instance ignoring the options: the Conecta problem is applied on it directly.
+		const apiError = new NodeApiError(this.getNode(), error as JsonObject, {
 			message: problem?.title ?? undefined,
 			description: problem ? describeProblem(problem) : undefined,
 			httpCode: problem?.status ? String(problem.status) : undefined,
 		});
+		if (problem) {
+			if (problem.title) apiError.message = problem.title;
+			apiError.description = describeProblem(problem);
+			if (problem.status) apiError.httpCode = String(problem.status);
+		}
+		throw apiError;
 	}
 }
 
@@ -85,27 +93,37 @@ interface Problem {
 	details?: Array<{ path: string; message: string }>;
 }
 
-function extractProblem(error: unknown): Problem | undefined {
-	const candidate = error as {
-		response?: { body?: unknown; data?: unknown };
-		cause?: { response?: { body?: unknown; data?: unknown } };
-		description?: unknown;
-	};
-	const raw =
-		candidate?.response?.body ??
-		candidate?.response?.data ??
-		candidate?.cause?.response?.body ??
-		candidate?.cause?.response?.data;
+type ErrorLike = {
+	response?: { body?: unknown; data?: unknown };
+	cause?: unknown;
+	error?: unknown;
+};
+
+/** Finds the `application/problem+json` body in the error, wherever n8n left it. */
+function extractProblem(error: unknown, depth = 0): Problem | undefined {
+	if (!error || typeof error !== 'object' || depth > 3) return undefined;
+	const candidate = error as ErrorLike;
+	for (const raw of [candidate.response?.body, candidate.response?.data, candidate.error]) {
+		const problem = parseProblem(raw);
+		if (problem) return problem;
+	}
+	return extractProblem(candidate.cause, depth + 1);
+}
+
+function parseProblem(raw: unknown): Problem | undefined {
 	if (!raw) return undefined;
 	let parsed: unknown = raw;
-	if (typeof raw === 'string') {
+	if (raw instanceof Uint8Array) parsed = new TextDecoder().decode(raw);
+	if (typeof parsed === 'string') {
 		try {
-			parsed = JSON.parse(raw);
+			parsed = JSON.parse(parsed);
 		} catch {
 			return undefined;
 		}
 	}
-	if (parsed && typeof parsed === 'object' && 'title' in parsed) return parsed as Problem;
+	if (parsed && typeof parsed === 'object' && 'title' in parsed && 'status' in parsed) {
+		return parsed as Problem;
+	}
 	return undefined;
 }
 

@@ -343,7 +343,11 @@ export class Conecta implements INodeType {
 				returnData.push(...executionData);
 			} catch (error) {
 				if (this.continueOnFail()) {
-					returnData.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
+					const description = (error as { description?: string | null }).description;
+					returnData.push({
+						json: { error: (error as Error).message, ...(description ? { description } : {}) },
+						pairedItem: { item: i },
+					});
 					continue;
 				}
 				if (error instanceof NodeApiError) {
