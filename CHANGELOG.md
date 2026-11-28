@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.1.1
+
+- Primera versión publicada desde GitHub Actions con provenance de npm. Sin cambios en los nodos.
+
 ## 0.1.0
 
 - Credencial **Tecnolink Conecta API**: key de cliente (`ck_live_`) o de organización (`ck_org_`) y URL base
