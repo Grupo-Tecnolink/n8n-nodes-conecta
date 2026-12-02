@@ -1,21 +1,27 @@
-# Historial de cambios
+# Changelog
+
+## 0.1.3
+
+- README and package description are now in English (with a Spanish section at the end), as required for n8n
+  verification. No changes to the nodes.
 
 ## 0.1.2
 
-- Las listas «Client» y «App» incluyen la opción vacía («None (client key)» y «The API Key's Own App»), así que n8n ya no marca el campo como inválido al usar una key de cliente.
-- La lista de apps ya no muestra la URL del webhook de cada app.
+- The «Client» and «App» lists include the empty option («None (client key)» and «The API Key's Own App»), so n8n no
+  longer flags the field as invalid when using a client key.
+- The app list no longer shows each app's webhook URL.
 
 ## 0.1.1
 
-- Primera versión publicada desde GitHub Actions con provenance de npm. Sin cambios en los nodos.
+- First version published from GitHub Actions with npm provenance. No changes to the nodes.
 
 ## 0.1.0
 
-- Credencial **Tecnolink Conecta API**: key de cliente (`ck_live_`) o de organización (`ck_org_`) y URL base
-  opcional; n8n la prueba al guardarla.
-- Nodo **Tecnolink Conecta**: cuentas (consultar, listar, crear enlace de conexión), mensajes (enviar, consultar,
-  listar, marcar como leído; en correo con asunto, HTML, remitente, CC y dirección de respuesta), publicaciones (crear, consultar, listar, editar, borrar), comentarios (listar,
-  responder, responder por privado, ocultar, borrar), contactos, eventos y clientes (keys de organización). Se puede
-  usar como herramienta de los agentes de IA.
-- Nodo **Tecnolink Conecta Trigger**: registra el webhook de una app de Conecta al activarse, verifica
-  `Conecta-Signature` en cada petición y quita la URL del webhook al desactivarse.
+- **Tecnolink Conecta API** credential: client key (`ck_live_`) or organization key (`ck_org_`) and optional base
+  URL; n8n tests it on save.
+- **Tecnolink Conecta** node: accounts (get, list, create connect link), messages (send, get, list, mark as read; for
+  email with subject, HTML, sender, CC and reply-to address), posts (create, get, list, update, delete), comments
+  (list, reply, send private reply, hide, delete), contacts, events and clients (organization keys). It can be used as
+  a tool by AI agents.
+- **Tecnolink Conecta Trigger** node: registers the webhook of a Conecta app on activation, verifies
+  `Conecta-Signature` on every request and removes the webhook URL on deactivation.
